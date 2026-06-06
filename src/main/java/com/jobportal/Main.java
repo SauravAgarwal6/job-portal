@@ -4,6 +4,7 @@ import io.javalin.Javalin;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
 import com.jobportal.models.User;
+import org.hibernate.Session;
 
 public class Main {
     public static void main(String[] args) {
@@ -20,7 +21,32 @@ public class Main {
         
         // Your very first API Route
         app.get("/test", ctx -> {
-            ctx.result("Backend server is running perfectly, Saurabh!");
+            ctx.result("Backend server is running perfectly, Saurav!");
+        });
+        
+     // --- USER REGISTRATION API ---
+        app.post("/register", ctx -> {
+            // 1. Read the JSON sent by the frontend (React or Postman)
+            User newUser = ctx.bodyAsClass(User.class);
+            
+            // 2. Open a connection to MySQL via Hibernate
+            var session = sessionFactory.openSession();
+            var transaction = session.beginTransaction();
+            
+            try {
+                // 3. Save the user to the database
+                session.persist(newUser);
+                transaction.commit();
+                
+                // 4. Send success message back to the frontend
+                ctx.status(201).json("User registered successfully!");
+            } catch (Exception e) {
+                // If email already exists, it will throw an error
+                transaction.rollback();
+                ctx.status(400).json("Registration failed: Email might already exist.");
+            } finally {
+                session.close();
+            }
         });
     }
 }
